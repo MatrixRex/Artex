@@ -1,0 +1,97 @@
+# A pushed vx.y.z tag (pnpm release) builds the Windows and Mac installers and publishes them as a release of this
+# repository. Installed apps read latest.yml / latest-mac.yml / min-version.json from its newest release.
+# Uses the workflow's own GITHUB_TOKEN; no secret to set up.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package
+        env:
+          ARTEX_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/
+          # The Mac app is ad-hoc signed (electron-builder.cjs); don't look for a certificate.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artex-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            release/*/*.exe
+            release/*/*.dmg
+            release/*/*.zip
+            release/*/*.blockmap
+            release/*/latest*.yml
+
+  # After both builds, so a release never shows up half uploaded.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          # actions/checkout keeps tags without their message; "required" is in the message (pnpm release --required).
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          subject=$(git tag -l --format='%(contents:subject)' "$TAG")
+
+          # min-version.json: this version when required, otherwise the newest release's (a required version stays
+          # required for anyone older).
+          prev=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/min-version.json" 2>/dev/null | jq -r '.min // empty' || true)
+          if [[ "$subject" == *required* ]]; then min="$version"; else min="$prev"; fi
+          if [[ -n "$min" ]]; then printf '{"min":"%s"}\n' "$min" > dist/min-version.json; fi
+
+          # Notes: this version's section of RELEASE_NOTES.md (written before pnpm release), under the download line.
+          written=$(awk -v h="## $version" '$0 == h || index($0, h " ") == 1 { f = 1; next } /^## / { f = 0 } f' RELEASE_NOTES.md)
+          if [[ -z "${written//[[:space:]]/}" ]]; then echo "RELEASE_NOTES.md has no section for $version"; exit 1; fi
+          {
+            echo "Windows: \`Artex-$version-Setup.exe\`. Mac (Apple silicon): \`Artex-$version-arm64.dmg\`, see the [install steps](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/install-mac.md)."
+            [[ -n "$min" && "$min" == "$version" ]] && echo && echo "**Required:** older versions update before they start."
+            echo
+            echo "$written"
+          } > notes.md
+
+          ls -laR dist
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --draft --title "Artex $version" --notes-file notes.md
+          # The artifacts keep their release/<name>/ folder (dist/Artex-x.y.z/...); upload the files, not the folder.
+          mapfile -t files < <(find dist -type f)
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest --notes-file notes.md

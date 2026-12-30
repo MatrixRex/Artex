@@ -1,0 +1,11 @@
+{
+  "name": "geometry-bench",
+  "private": true,
+  "description": "Vector geometry engine tests (docs/leafer-migration.md, phase 2). Not part of the workspace: npm install here, then node booleans.cjs / node outline-stroke.cjs / npx tsx regions.ts / npx tsx outline.ts (the .ts benches load apps/web/src/leafer/vector/geometry.ts themselves). CASE=\"name\" runs one case.",
+  "dependencies": {
+    "clipper-lib": "6.4.2",
+    "paper": "0.12.18",
+    "paperjs-offset": "2.2.2",
+    "pathkit-wasm": "1.0.0"
+  }
+}

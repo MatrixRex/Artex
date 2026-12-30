@@ -1,0 +1,272 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+
+/* The design system (docs/design-system.md), after Apple's Human Interface Guidelines for macOS in dark mode. Use these
+   names, never raw Tailwind colours, sizes or radii: scripts/check-ui.mjs fails the build on them. Canvas code that
+   can't use classes takes the same values from lib/palette.ts.
+   Colour rules: chrome is neutral grey and an active tool or toggle is a grey fill (control-on); the accent (blue) is
+   selection, focus, the default button and the highlighted menu item; ai (orange) only means the AI does it:
+   Generate/Edit, work in progress, the "Editing" chip. */
+@theme {
+  /* Clear Tailwind's stock scales so only the names below exist. */
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* Surfaces, darkest to lightest (Apple's dark system greys) */
+  --color-canvas: #161618;
+  --color-panel: #1e1e20;
+  --color-raised: #262628;
+  --color-control: #2c2c2e;
+  --color-control-hover: #3a3a3c;
+  --color-control-on: #48484a;
+  /* Fills over any surface: a plain button's hover and press */
+  --color-hover: rgb(255 255 255 / 0.07);
+  --color-press: rgb(255 255 255 / 0.12);
+  /* Behind a dialog, or over a picture to keep text on it readable */
+  --color-scrim: #000;
+
+  /* Lines (separators) */
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-line-strong: rgb(255 255 255 / 0.16);
+
+  /* Text, strongest to faintest (label, secondary, tertiary…); ink is text on a light fill, on-accent on a colour */
+  --color-fg: #f5f5f7;
+  --color-fg-2: rgb(255 255 255 / 0.85);
+  --color-fg-muted: rgb(255 255 255 / 0.55);
+  --color-fg-faint: rgb(255 255 255 / 0.4);
+  --color-fg-ghost: rgb(255 255 255 / 0.25);
+  --color-ink: #1d1d1f;
+  --color-on-accent: #fff;
+
+  /* Meaning (Apple's dark-mode system colours) */
+  --color-sel: #0a84ff;
+  --color-sel-hover: #3395ff;
+  --color-sel-fg: #64aaff;
+  --color-ai: #ff9f0a;
+  --color-ai-hover: #ffb340;
+  --color-ai-fg: #ffb340;
+  --color-warn: #ffd60a;
+  --color-star: #ffd60a;
+  --color-danger: #ff453a;
+  --color-danger-hover: #ff6961;
+  --color-success: #30d158;
+  /* A card used as a reference */
+  --color-ref: #64d2ff;
+  /* Annotate: marks are notes for the AI (their tool icons and context bar) */
+  --color-note: #ff375f;
+
+  /* Type, after the macOS scale: caption 11 (labels, hints), callout 12 (controls, dense rows), body 13 (text, fields),
+     title3 15, title2 17, title1 22. A headline is body + font-semibold. */
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 0.875rem;
+  --text-caption--letter-spacing: 0.005em;
+  --text-callout: 0.75rem;
+  --text-callout--line-height: 1rem;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.25rem;
+  --text-body--letter-spacing: -0.003em;
+  --text-title3: 0.9375rem;
+  --text-title3--line-height: 1.25rem;
+  --text-title3--letter-spacing: -0.01em;
+  --text-title2: 1.0625rem;
+  --text-title2--line-height: 1.375rem;
+  --text-title2--letter-spacing: -0.015em;
+  --text-title1: 1.375rem;
+  --text-title1--line-height: 1.75rem;
+  --text-title1--letter-spacing: -0.02em;
+
+  /* Radii: xs swatches and thumbnails in rows, inner a fill inside a control, field/btn controls, pop popovers and
+     menus, bar floating bars, sheet dialogs */
+  --radius-xs: 3px;
+  --radius-inner: 4px;
+  --radius-field: 6px;
+  --radius-btn: 6px;
+  --radius-pop: 10px;
+  --radius-bar: 14px;
+  --radius-sheet: 14px;
+  --radius-full: 9999px;
+
+  /* Elevation: a hairline edge and a soft drop, more for what floats higher */
+  --shadow-bar: 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 4px 16px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 0 0 0.5px rgb(0 0 0 / 0.55), 0 10px 28px rgb(0 0 0 / 0.4);
+  --shadow-sheet: 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 24px 64px rgb(0 0 0 / 0.55);
+
+  /* Motion: quick and eased out; nothing bounces */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Stacking layers, used as z-(--z-ui) etc. */
+:root {
+  --z-hint: 100;
+  --z-cursor: 250;
+  --z-ui: 300;
+  --z-ui-top: 350;
+  --z-menu: 400;
+  --z-dropdown: 600;
+  --z-popover: 1000;
+  --z-toast: 1500;
+  --z-modal: 2000;
+  /* A popover opened from inside a dialog (a colour picker in Brush Studio). */
+  --z-modal-popover: 2100;
+  --z-update: 3000;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+
+@layer base {
+  /* Focus: Apple's ring, a soft accent halo round the control */
+  :focus-visible { outline: 3px solid color-mix(in oklab, var(--color-sel) 55%, transparent); outline-offset: 0; }
+  ::selection { background: color-mix(in oklab, var(--color-sel) 45%, transparent); }
+  input[type='checkbox'], input[type='radio'] { accent-color: var(--color-sel); }
+  /* A thin range slider: 3 px track, 12 px thumb with a hairline edge. */
+  input[type='range'] { appearance: none; height: 16px; background: transparent; cursor: pointer; }
+  input[type='range']::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--color-line-strong); }
+  input[type='range']::-moz-range-track { height: 3px; border-radius: 2px; background: var(--color-line-strong); }
+  input[type='range']::-webkit-slider-thumb { appearance: none; margin-top: -4.5px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-fg); border: 0; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.4); }
+  input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--color-fg); border: 0; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.4); }
+  input[type='range']:focus-visible { outline: none; }
+  input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-sel) 55%, transparent); }
+  input[type='number'] { -moz-appearance: textfield; }
+  input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 9999px; background: var(--color-line-strong) padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--color-fg-ghost); }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+}
+
+@layer components {
+  /* Materials: what floats over the board is translucent and blurred, as macOS menus, popovers and sheets are. */
+  .material-bar { @apply rounded-bar border border-line bg-panel/85 shadow-bar backdrop-blur-xl; }
+  .material-pop { @apply rounded-pop border border-line bg-raised/90 shadow-pop backdrop-blur-xl; }
+  .material-sheet { @apply rounded-sheet border border-line bg-panel shadow-sheet; }
+  /* A popover's content and a menu (its items highlight in the accent, as macOS menus do). */
+  .popover { @apply rounded-pop border border-line bg-raised/90 p-3 shadow-pop backdrop-blur-xl; }
+  .menu { @apply flex flex-col rounded-pop border border-line bg-raised/90 p-1 shadow-pop backdrop-blur-xl; }
+  .menu-item {
+    @apply flex h-6 w-full items-center gap-2 whitespace-nowrap rounded-inner px-2 text-left text-body text-fg-2 hover:bg-sel hover:text-on-accent disabled:pointer-events-none disabled:opacity-40;
+  }
+  .menu-item-on { @apply bg-control-on text-fg hover:bg-sel hover:text-on-accent; }
+  .menu-item-danger { @apply text-danger hover:bg-danger hover:text-on-accent; }
+  .menu-sep { @apply mx-2 my-1 h-px bg-line; }
+  .menu-label { @apply px-2 pt-2 pb-1 text-caption font-medium text-fg-faint; }
+
+  .ref-input { @apply whitespace-pre-wrap break-words outline-none; }
+  .ref-input[data-empty='true']::before { content: attr(data-placeholder); @apply pointer-events-none text-fg-ghost; }
+  .ref-chip {
+    @apply mx-0.5 inline-flex max-w-40 items-center gap-1 rounded-btn border border-ref/40 bg-ref/15 py-px pr-2 pl-px align-middle text-caption text-ref;
+  }
+  .ref-chip img { @apply size-5 shrink-0 rounded-xs object-contain; }
+  .ref-chip span { @apply min-w-0 truncate; }
+  .preset-chip {
+    @apply relative mx-0.5 inline-flex items-center gap-1 rounded-btn border border-line-strong bg-control px-2 py-px align-middle text-caption text-fg-2;
+  }
+  .preset-break { @apply hidden rounded-inner px-0.5 text-fg-muted hover:bg-control-hover hover:text-fg; }
+  .preset-chip:hover .preset-break { @apply inline; }
+  .shimmer {
+    background-image: linear-gradient(110deg, transparent 30%, color-mix(in oklab, var(--color-ai) 9%, transparent) 50%, transparent 70%);
+    background-size: 200% 100%;
+    animation: shimmer 1.8s linear infinite;
+  }
+  /* For a working card seen far out (a few dozen px): a wider, brighter band, so it still reads at that size. */
+  .shimmer-strong {
+    background-image: linear-gradient(110deg, color-mix(in oklab, var(--color-ai) 8%, transparent) 20%, color-mix(in oklab, var(--color-ai) 40%, transparent) 50%, color-mix(in oklab, var(--color-ai) 8%, transparent) 80%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+
+  /* Buttons. One shape, five kinds, three sizes: .btn (28 px, callout), .btn-sm (24 px, caption), .btn-lg (32 px,
+     body). Kinds: .btn (filled grey, secondary), .btn-primary (accent: the default action of a dialog or bar),
+     .btn-ai (an action the AI carries out: Generate, Edit, Run…), .btn-danger (Delete…), .btn-ghost (borderless, for
+     rows and bars). Every one has the same hover, press, focus and disabled states. */
+  .btn, .btn-primary, .btn-ai, .btn-danger, .btn-ghost, .btn-outline {
+    @apply inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-btn px-3 text-callout font-medium whitespace-nowrap transition select-none disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn { @apply bg-control text-fg hover:bg-control-hover active:bg-control-on; }
+  .btn-primary { @apply bg-sel text-on-accent hover:bg-sel-hover active:bg-sel/80; }
+  .btn-ai { @apply bg-ai text-ink hover:bg-ai-hover active:bg-ai/80; }
+  .btn-danger { @apply bg-danger text-on-accent hover:bg-danger-hover active:bg-danger/80; }
+  .btn-ghost { @apply px-2 text-fg-muted hover:bg-hover hover:text-fg active:bg-press; }
+  /* Bordered and unfilled, for buttons in property panels that must read as buttons (Design panel). */
+  .btn-outline { @apply border border-line-strong px-2 text-fg-2 hover:bg-hover hover:text-fg active:bg-press; }
+  .btn-sm { @apply h-6 gap-1 px-2 text-caption; }
+  .btn-lg { @apply h-8 px-4 text-body; }
+  /* A square icon-only button; pair with a kind (.btn-ghost .btn-icon) and a size. */
+  .btn-icon { @apply aspect-square px-0; }
+
+  /* Chips: small filled toggles and tags. */
+  .chip { @apply inline-flex h-6 items-center gap-1 rounded-btn bg-control px-2 text-callout text-fg-2 transition hover:bg-control-hover hover:text-fg active:bg-control-on disabled:pointer-events-none disabled:opacity-40; }
+  .chip-on { @apply bg-control-on text-fg hover:bg-control-on; }
+  .chip-ai { @apply bg-ai/15 text-ai-fg hover:bg-ai/25; }
+  /* A borderless toolbar button (floating bars, the card bar); .bar-btn-on is its on state. */
+  .bar-btn { @apply inline-flex h-7 items-center gap-1.5 rounded-btn px-2 text-callout text-fg-muted transition hover:bg-hover hover:text-fg active:bg-press disabled:pointer-events-none disabled:opacity-40; }
+  .bar-btn-on { @apply bg-control-on text-fg hover:bg-control-on; }
+  .chip-select { @apply h-6 rounded-btn border-0 bg-control px-2 text-callout text-fg-2 outline-none hover:bg-control-hover; }
+  /* Joined buttons in one bordered box, split by hairlines (align, flips, eye and remove). Children: IconButton size sm. */
+  .btn-group { @apply inline-flex shrink-0 items-center divide-x divide-line overflow-hidden rounded-btn border border-line-strong; }
+  .btn-group > * { @apply rounded-none; }
+
+  /* Fields */
+  .field {
+    @apply h-7 w-full rounded-field border border-line bg-raised px-2 py-0 text-body text-fg outline-none transition placeholder:text-fg-ghost focus:border-sel/70 focus:ring-3 focus:ring-sel/30 disabled:opacity-40;
+  }
+  textarea.field { @apply h-auto resize-y py-1 leading-snug; }
+  /* One 24 px box for a group of related fields in a property panel (X and Y, W and H), split by hairlines: boxed
+     NumberFields (their labels inside) and .select-bare. A field that stands alone has a box of its own. */
+  .field-box { @apply flex h-6 w-full min-w-0 items-stretch divide-x divide-line rounded-field border border-line bg-raised text-callout transition hover:border-line-strong focus-within:border-sel/70 focus-within:ring-3 focus-within:ring-sel/30; }
+  .select-bare { @apply h-full min-w-0 bg-transparent px-0.5 text-callout text-fg-2 outline-none; }
+  .select-box { @apply h-6 w-full min-w-0 rounded-field border border-line bg-raised px-1 text-callout text-fg-2 outline-none transition hover:border-line-strong focus:border-sel/70 focus:ring-3 focus:ring-sel/30; }
+  .lbl { @apply flex flex-col gap-1 text-caption text-fg-muted; }
+
+  /* Text roles */
+  .t-title { @apply text-body font-semibold text-fg; }
+  .t-secondary { @apply text-callout text-fg-muted; }
+  .t-hint { @apply text-caption text-fg-faint; }
+  .kbd { @apply rounded-inner bg-control px-1 font-sans text-caption text-fg-muted; }
+
+  .checker {
+    background-color: #1c1c1e;
+    background-image:
+      linear-gradient(45deg, #2a2a2c 25%, transparent 25%), linear-gradient(-45deg, #2a2a2c 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #2a2a2c 75%), linear-gradient(-45deg, transparent 75%, #2a2a2c 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+}
+
+/* Text that can be selected and copied on the canvas (agent notes). Unlayered and more specific than tldraw's
+   `.tl-container *` rule, which turns selection off for everything on the canvas. */
+.tl-container .selectable-text,
+.tl-container .selectable-text * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* A row of joined buttons is 24 px like a field box: its buttons fill the strip inside its border. Unlayered, so it
+   beats the buttons' own height utilities (size-6, btn-sm). A column strip (the Actions list) keeps its rows' heights. */
+.btn-group:not(.flex-col) { height: 1.5rem; }
+.btn-group:not(.flex-col) > * { height: 100%; }

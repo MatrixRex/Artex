@@ -1,0 +1,19 @@
+{
+  "name": "asset-studio",
+  "private": true,
+  "version": "1.3.1",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
+    "dev:desktop": "node scripts/stop-artex.mjs && pnpm -r --parallel --filter \"./apps/*\" run /^dev/",
+    "build": "pnpm -r --filter \"./apps/*\" build",
+    "start": "pnpm --filter artex start",
+    "typecheck": "pnpm -r typecheck",
+    "perf:seed": "pnpm --filter @studio/server seed-stress",
+    "perf": "pnpm --filter @studio/server perf",
+    "shortcut": "pnpm build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-shortcut.ps1",
+    "package": "node scripts/package.mjs",
+    "release": "node scripts/release.mjs"
+  }
+}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Artex · perf gate</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #0f1013; color: #d4d4d8; font: 14px/1.5 Inter, "Segoe UI", system-ui, sans-serif; }
+      main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+      h1 { font-size: 20px; color: #fcd34d; margin: 0 0 4px; }
+      table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #27272a; }
+      a { color: #7dd3fc; }
+      code { background: #27272a; padding: 1px 5px; border-radius: 4px; }
+      ol li { margin: 4px 0; }
+      .muted { color: #71717a; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Phase 0 perf gate</h1>
+      <p class="muted">Same seeded projects, same meter (tldraw was removed after the gate; its results stay in the plan). Plan: <code>docs/leafer-migration.md</code>.</p>
+      <p>
+        <button id="runAll" style="font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; border: 0; background: #0369a1; color: white; cursor: pointer">Run everything automatically (about 20 min)</button>
+        <span class="muted"> Clears saved results, then runs every size on both canvases unattended (Auto). <b>Keep this window in front and on screen</b> the whole time: a covered or minimised window stops drawing, and those results are marked INVALID.</span>
+      </p>
+      <div id="results" style="display: none">
+        <h2 style="font-size: 16px; margin: 16px 0 4px">Results <button id="copy" style="font: inherit; font-size: 12px; margin-left: 8px">Copy table</button></h2>
+        <pre id="table" style="white-space: pre-wrap; background: #18181b; padding: 10px; border-radius: 8px; font-size: 12px"></pre>
+      </div>
+      <table>
+        <tr><th>Cards</th><th>Leafer (app canvas)</th><th>Leafer spike + 20 paint layers</th></tr>
+        <tr><td>500</td><td><a href="/?canvas=leafer&perf&n=500#p=stress-500">open</a></td><td><a href="/spike.html?perf&p=stress-500&paint=20">open</a></td></tr>
+        <tr><td>2,000</td><td><a href="/?canvas=leafer&perf&n=2000#p=stress-2000">open</a></td><td><a href="/spike.html?perf&p=stress-2000&paint=20">open</a></td></tr>
+        <tr><td>5,000</td><td><a href="/?canvas=leafer&perf&n=5000#p=stress-5000">open</a></td><td><a href="/spike.html?perf&p=stress-5000&paint=20">open</a></td></tr>
+      </table>
+      <ol>
+        <li><b>Scenario 1 (open board):</b> reload the page, wait until the meter shows <i>images … ms</i>, press <b>Save load times</b>. Do it 3 times.</li>
+        <li><b>Scenarios 2–8:</b> pick one, press <b>Record</b> or <b>F8</b>, follow the red banner with your mouse. It counts down 3 s and stops by itself.</li>
+        <li>Scenario 7 (paint) is Leafer only: use the <i>paint layers</i> link, pick Brush (B), size 300, hardness 0.</li>
+        <li>When done, press <b>Copy table</b> and paste it into the <i>Phase 0 results</i> section of the plan, or send it to Claude.</li>
+      </ol>
+      <p class="muted">Use the browser's Back button (Alt+←) to return here. Results are kept between pages and reloads. The pass bar: at 2,000 cards, p95 ≤ 16.7 ms while panning, zooming and dragging; at 5,000, p95 ≤ 33 ms.</p>
+    </main>
+    <script>
+      const sizes = [500, 2000, 5000]
+      document.getElementById('runAll').onclick = () => {
+        const queue = sizes.flatMap((n) => [
+          { url: `/?canvas=leafer&perf&n=${n}#p=stress-${n}`, ids: ['2', '3', '4', '5', '8'] },
+        ])
+        localStorage.removeItem('perf.results')
+        for (const k of Object.keys(localStorage)) if (k.startsWith('studio.view.')) localStorage.removeItem(k)
+        localStorage.setItem('perf.queue', JSON.stringify(queue))
+        location.href = queue[0].url
+      }
+      // The saved results, as the markdown table for docs/leafer-migration.md (same format as the meter's Copy table).
+      const rows = JSON.parse(localStorage.getItem('perf.results') || '[]')
+      const f = (n) => (Number.isFinite(n) ? n.toFixed(1) : '–')
+      const table = [
+        '| Canvas | N | Scenario | Frame ms p50 / p95 / max | Input→frame p95 | Long tasks (max ms) | Heap MB start → end | Notes |',
+        '|---|---|---|---|---|---|---|---|',
+        ...rows.map((r) => `| ${r.canvas} | ${r.n} | ${r.scenario} | ${r.frames ? `${f(r.p50)} / ${f(r.p95)} / ${f(r.max)}` : '–'} | ${f(r.inputP95)} | ${r.frames ? `${r.longTasks} (${Math.round(r.longMax)})` : '–'} | ${r.heapStart ?? '–'} → ${r.heapEnd ?? '–'} | ${r.note} |`),
+      ].join('\n')
+      if (rows.length) {
+        document.getElementById('results').style.display = ''
+        document.getElementById('table').textContent = table
+        document.getElementById('copy').onclick = () => navigator.clipboard.writeText(table)
+      }
+    </script>
+  </body>
+</html>
